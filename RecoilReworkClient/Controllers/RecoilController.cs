@@ -27,6 +27,7 @@ namespace RecoilReworkClient.Controllers
         public Spring WeaponKickSpring;
         public Spring WeaponPositionSpring;
         public Spring WeaponAngleSpring;
+        public Spring CameraRecoilSpring;
         public SmoothNoise WeaponNoiseAngle;
         public SmoothNoise WeaponRollNoiseAngle;
 
@@ -56,6 +57,7 @@ namespace RecoilReworkClient.Controllers
         public float AngleRecoverySpeed = 8f;
 
         public float AutoCompensationAmount = 0f;
+        public float MaxAutoCompensationAmount = 0.5f;
         public float AutoCompensationRecoverySpeed = 8f;
         public Weapon.EFireMode[] AutoCompensationFireModes =
         [
@@ -65,6 +67,13 @@ namespace RecoilReworkClient.Controllers
         
         public float PenaltyRecoveryDelayAfterShot = 0.2f;
         public float AutoCompensationDelayAfterShot = 0.2f;
+
+        public float BarrelLength;
+        public float BarrelLengthKickMult;
+
+        public float WeaponWeight;
+        public float WeaponWeightAngleMult;
+        public float WeaponWeightKickMult;
         
         /*
          * x - cam pos right
@@ -88,6 +97,7 @@ namespace RecoilReworkClient.Controllers
         private float _sprayPenaltyPitchModifier = 1f;
         private float _sprayPenaltyYawModifier = 1f;
         private float _maxWeaponRollNoiseAng = 3f;
+        private float _maxWeaponWeight = 15f;
 
         private FieldInfo _adjustCollimatorsToTrajectoryField;
         private FieldInfo _hasPairOfIronsTransformsField;
@@ -130,6 +140,7 @@ namespace RecoilReworkClient.Controllers
             
             CameraPositionSpring = new Spring();
             CameraAngleSpring = new Spring();
+            CameraRecoilSpring = new Spring();
 
             WeaponKickSpring.DampingRatio = 0.4f;
             WeaponKickSpring.Frequency = 5f;
@@ -145,6 +156,11 @@ namespace RecoilReworkClient.Controllers
             WeaponAngleSpring.Frequency = 2f;
             WeaponAngleSpring.Mass = 1f;
             WeaponAngleSpring.Speed = 1.3f;
+            
+            CameraRecoilSpring.DampingRatio = 1f;
+            CameraRecoilSpring.Frequency = 5f;
+            CameraRecoilSpring.Mass = 1f;
+            CameraRecoilSpring.Speed = 1f;
 
             CameraAngleSpring.DampingRatio = CameraRecoilSettings.AngleSpringDampingRatio.Value;
             CameraAngleSpring.Frequency = CameraRecoilSettings.AngleSpringFrequency.Value;
@@ -157,6 +173,10 @@ namespace RecoilReworkClient.Controllers
             CameraPositionSpring.Speed = 1f;
 
             WeaponRollNoiseAngle.Speed = 2f;
+            
+            EnableCameraAngleFollow = CameraRecoilSettings.EnableAngleFollow.Value;
+            CameraAngleFollowPitchMultiplier = CameraRecoilSettings.CameraRecoilPitchMultiplier.Value;
+            CameraAngleFollowYawMultiplier = CameraRecoilSettings.CameraRecoilYawMultiplier.Value;
 
             _debugOverlayBg = new Texture2D(1, 1);
             _debugOverlayBg.SetPixel(0, 0, new Color(0f, 0f, 0f, 0.5f));
@@ -168,12 +188,6 @@ namespace RecoilReworkClient.Controllers
             float dt = Time.deltaTime;
             
             _timeSinceLastShot += dt;
-
-            EnableCameraAngleFollow = CameraRecoilSettings.EnableAngleFollow.Value;
-            CameraAngleFollowPitchMultiplier = CameraRecoilSettings.CameraRecoilPitchMultiplier.Value;
-            CameraAngleFollowYawMultiplier = CameraRecoilSettings.CameraRecoilYawMultiplier.Value;
-            CameraAngleSpring.DampingRatio = CameraRecoilSettings.AngleSpringDampingRatio.Value;
-            CameraAngleSpring.Frequency = CameraRecoilSettings.AngleSpringFrequency.Value;
             
             WeaponKickSpring.Update(dt);
             WeaponPositionSpring.Update(dt);
@@ -181,15 +195,18 @@ namespace RecoilReworkClient.Controllers
             WeaponNoiseAngle.Update(dt);
             WeaponRollNoiseAngle.Update(dt);
 
-            CameraAngleSpring.Target = EnableCameraAngleFollow
+            float pitch = WeaponAngleSpring.Position.x;
+            float yaw = WeaponAngleSpring.Position.z;
+            CameraRecoilSpring.Target = EnableCameraAngleFollow
                 ? new Vector3(
-                    WeaponAngleSpring.Position.x * CameraAngleFollowPitchMultiplier,
-                    WeaponAngleSpring.Position.z * CameraAngleFollowYawMultiplier,
+                    pitch * CameraAngleFollowPitchMultiplier,
+                    yaw * CameraAngleFollowYawMultiplier,
                     0)
                 : Vector3.zero;
             
             CameraPositionSpring.Update(dt);
             CameraAngleSpring.Update(dt);
+            CameraRecoilSpring.Update(dt);
 
             if (CurrentWeapon == null) return;
             bool isRecoilRecovering = IsRecoilRecovering();
@@ -273,12 +290,10 @@ namespace RecoilReworkClient.Controllers
             */
 
             // calculate angle pitch reduction from attachments and weapon weight
-            float maxKg = 15f;
-            float weightDelta = Mathf.Clamp01(totalWeight / maxKg);
-            float angleWeightMult = 1f / (1f + ((1f / 0.25f) - 1f) * Mathf.Pow(weightDelta, 3f)); // holy magic numbers
+            RecalculateWeaponWeightValues();
             float attachmentReduction = weapon.GetAttachmentRecoilReduction();
-            AnglePitchForce = verticalAngle * Mathf.Clamp01(1f + attachmentReduction) * angleWeightMult;
-            AngleYawForce = horizontalAngle * Mathf.Clamp01(1f + attachmentReduction) * angleWeightMult;
+            AnglePitchForce = verticalAngle * Mathf.Clamp01(1f + attachmentReduction) * WeaponWeightAngleMult;
+            AngleYawForce = horizontalAngle * Mathf.Clamp01(1f + attachmentReduction) * WeaponWeightAngleMult;
             
             PositionBackwardsForce = backwardsRecoilClamped;
             
@@ -316,6 +331,7 @@ namespace RecoilReworkClient.Controllers
                 recoilBackPosCamVertOffsetMult = 0f;
                 PositionUpwardsForce = 0f;
                 pwa.CameraSmoothRecoil = GeneralSettings.PistolCameraSnap.Value;
+                WeaponKickSpring.DampingRatio = 1f;
             }
             else
             {
@@ -323,6 +339,7 @@ namespace RecoilReworkClient.Controllers
                 PositionUpwardsForce = PositionBackwardsForce * 0.07f;
                 float cameraSnap = HasStock ? GeneralSettings.RifleCameraSnap.Value : GeneralSettings.RifleCameraSnapNoStock.Value;
                 pwa.CameraSmoothRecoil = cameraSnap;
+                WeaponKickSpring.DampingRatio = 0.4f;
 
                 if (!HasStock)
                 {
@@ -332,6 +349,25 @@ namespace RecoilReworkClient.Controllers
 
             LeftStanceController.CalculateShoulderSwapSpeed(totalWeight);
             pwa.CrankRecoil = GeneralSettings.CrankRecoil.Value;
+        }
+
+        private void RecalculateWeaponWeightValues()
+        {
+            float totalWeight = CurrentWeapon.TotalWeight;
+            float weightDelta = Mathf.Clamp01(totalWeight / _maxWeaponWeight);
+
+            // base values
+            WeaponWeight = totalWeight;
+            WeaponWeightAngleMult = 0.65f + 3.2f * Mathf.Exp(-totalWeight * 0.4f);
+            WeaponWeightKickMult = 1f + 8f * Mathf.Exp(-totalWeight * 1.5f);
+            
+            // springs
+            float weightFreqDamp = 2f - Mathf.Pow(weightDelta, 4);
+            WeaponAngleSpring.DampingRatio = weightFreqDamp;
+            WeaponAngleSpring.Frequency = weightFreqDamp;
+
+            float weightSpeed = 1.3f - Mathf.Pow(weightDelta, 4);
+            WeaponAngleSpring.Speed = weightSpeed;
         }
         
         // TODO: condense this with helper functions? ffs
@@ -353,9 +389,9 @@ namespace RecoilReworkClient.Controllers
             float angleRecoilStateMult = stanceAngleRecoilMult * adsAngleRecoilMult * mountAngleRecoilMult;
             
             float ammoRecoilModifier = (CurrentWeapon.CurrentAmmoTemplate?.ammoRec ?? 0f) * OnShotSettings.AmmoModifierMult.Value;
-
             float modifiedRecoilPitch = Mathf.Max(0f, AnglePitchForce + ammoRecoilModifier);
             float modifiedRecoilYaw = Mathf.Max(0f, AngleYawForce + ammoRecoilModifier);
+            
             float backwardsRecoilCamAngMult = 1f + 0.05f * Mathf.Pow(PositionBackwardsForce, 2);
 
             float kickRoll = KickRollForce * Random.Range(0.7f, 1f);
@@ -393,13 +429,19 @@ namespace RecoilReworkClient.Controllers
                 recoilAngForce.z *= 1.3f;
             }
 
+            /*
             if (IsPistol)
             {
                 recoilKickForce.x *= 9f;
                 recoilKickForce.z *= 3f;
-            }
+            }*/
             
             recoilKickForce *= Random.Range(0.9f, 1.1f) * (1f - AutoCompensationAmount);
+            
+            recoilKickForce.x *= BarrelLengthKickMult;
+            recoilKickForce.z *= BarrelLengthKickMult;
+            
+            recoilKickForce *= WeaponWeightKickMult;
 
             recoilKickForce = Vector3.Scale(recoilKickForce, OnShotSettings.FinalWeaponKickMult.Value);
             recoilKickForce.y *= Random.Range(0.5f, 1.5f);
@@ -421,7 +463,14 @@ namespace RecoilReworkClient.Controllers
                 AngleSprayPenalty = Mathf.Clamp(AngleSprayPenalty, 0f, SprayPenaltySettings.MaxSprayPenaltyMult.Value);
             }
 
-            AutoCompensationAmount = Mathf.Clamp(AutoCompensationAmount + 0.05f, 0f, 0.5f);
+            if (IsFiringFullAuto() && !CurrentWeapon.IsStationaryWeapon)
+            {
+                float shotsPerSecondDelta = Mathf.Clamp01(CurrentWeapon.FireRate / 1200f);
+                float autoCompPerShot = 0.05f + Mathf.Lerp(0f, 0.05f, shotsPerSecondDelta);
+                AutoCompensationAmount = Mathf.Clamp(AutoCompensationAmount + autoCompPerShot, 0f, MaxAutoCompensationAmount);
+            }
+            
+            RecalculateWeaponWeightValues();
         }
 
         public void ApplyComplexRotation(ProceduralWeaponAnimation pwa)
@@ -521,7 +570,22 @@ namespace RecoilReworkClient.Controllers
                 }
             }
         }
+
+        public void SetBarrelLength(float length)
+        {
+            BarrelLength = length;
+            // holy magic numbers!!
+            float lengthMult = 0.5f * Mathf.Exp(-length * 5f);
+            lengthMult *= HasStock ? 0.5f : 1f;
+            BarrelLengthKickMult = Mathf.Max(1f + lengthMult, 1f);
+        }
+
+        private bool IsFiringFullAuto()
+        {
+            return ProceduralWeaponAnimation != null && ProceduralWeaponAnimation.method_18();
+        }
         
+#if DEBUG
         private void OnGUI()
         {
             if (!DebugSettings.EnableDebugOverlay.Value) return;
@@ -568,9 +632,15 @@ namespace RecoilReworkClient.Controllers
             GUILayout.Label($"Spray Penalty: {AngleSprayPenalty:F2}");
             GUILayout.Label($"Weapon Noise Angle: {WeaponNoiseAngle.Position.x * AngleSprayPenalty}, {WeaponNoiseAngle.Position.y * AngleSprayPenalty}");
             GUILayout.Label($"Penalty Recovery Speed: {AngleRecoverySpeed:F2}");
+            GUILayout.Label($"Barrel Length: {BarrelLength:F2}");
+            GUILayout.Label($"Barrel Length Kick Multiplier: {BarrelLengthKickMult:F2}");
+            GUILayout.Label($"Auto-compensation Amount: {AutoCompensationAmount:F2}");
+            GUILayout.Label($"Weight kick multiplier: {WeaponWeightKickMult:F2}");
+            GUILayout.Label($"Weight angle multiplier: {WeaponWeightAngleMult:F2}");
             GUILayout.EndVertical();
             
             Rect rect = GUILayoutUtility.GetLastRect();
         }
+#endif
     }
 }

@@ -19,16 +19,24 @@ namespace RecoilReworkClient.Patches
         [PatchPostfix]
         private static void Postfix(NewRecoilShotEffect __instance)
         {
-            Player.FirearmController fc = __instance.FirearmController;
-            if (fc == null) return;
-            Player player = fc.GetComponent<Player>();
-            if (player == null || !player.IsYourPlayer) return;
-                
-            ProceduralWeaponAnimation pwa = player.ProceduralWeaponAnimation;
+            try
+            {
+                Player.FirearmController fc = __instance.FirearmController;
+                if (fc == null) return;
+                Player player = fc.GetComponent<Player>();
+                if (player == null || !player.IsYourPlayer) return;
 
-            pwa.CrankRecoil = true;
+                ProceduralWeaponAnimation pwa = player.ProceduralWeaponAnimation;
 
-            RecoilController.Instance?.RecalculateRecoilForces(player.ProceduralWeaponAnimation, fc.Weapon);
+                pwa.CrankRecoil = true;
+
+                RecoilController.Instance.RecalculateRecoilForces(player.ProceduralWeaponAnimation, fc.Weapon);
+            }
+            catch (Exception e)
+            {
+                Plugin.Logger.LogError(e);
+                throw;
+            }
         }
     }
 }

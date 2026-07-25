@@ -49,6 +49,7 @@ namespace RecoilReworkClient
             new FirearmControllerChangeStancePatch().Enable();
             new MovementContextSetLeftStancePatch().Enable();
             new MountedWeaponCameraPatch().Enable();
+            new InitTransformsPatch().Enable();
             // new ProcessEffectorsPatch().Enable();
             // new DisableLeftStanceFromBodyPatch().Enable();
             // new DisableLeftStanceFromHandsPatch().Enable();

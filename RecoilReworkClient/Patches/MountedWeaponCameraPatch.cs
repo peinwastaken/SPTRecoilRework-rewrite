@@ -18,7 +18,6 @@ namespace RecoilReworkClient.Patches
         private static void Postfix(ProceduralWeaponAnimation __instance)
         {
             if (RecoilController.Instance == null) return;
-            
             RecoilController controller = RecoilController.Instance;
             
             Vector3 camPos = controller.CameraPositionSpring.Position;

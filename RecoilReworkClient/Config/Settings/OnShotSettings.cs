@@ -7,6 +7,7 @@ namespace RecoilReworkClient.Config.Settings
     {
         public static ConfigEntry<float> AmmoModifierMult { get; private set; }
         public static ConfigEntry<Vector3> FinalWeaponKickMult { get; private set; }
+        public static ConfigEntry<float> BarrelLengthKickMultModifier { get; private set; }
 
         public static void Bind(int order, string category, ConfigFile config)
         {
@@ -30,6 +31,17 @@ namespace RecoilReworkClient.Config.Settings
                 new ConfigDescription(
                     "Final weapon kick multiplier independent of any recoil calculations",
                     null,
+                    new ConfigurationManagerAttributes { Order = 990, IsAdvanced = true }
+                )
+            );
+            
+            BarrelLengthKickMultModifier = config.Bind(
+                category,
+                "Barrel Length Kick Multiplier Modifier",
+                5f,
+                new ConfigDescription(
+                    "Changes the amount of weapon kick to add based off the length of the barrel",
+                    new AcceptableValueRange<float>(0f, 10f),
                     new ConfigurationManagerAttributes { Order = 990, IsAdvanced = true }
                 )
             );

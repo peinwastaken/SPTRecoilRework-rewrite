@@ -35,7 +35,7 @@ namespace RecoilReworkClient.Helpers
             // does weapon have a stock or buffer tube equipped?
             foreach (Mod mod in weapon.Mods)
             {
-                if (mod is StockItemClass)
+                if (mod is StockItemClass || mod.Template.HasShoulderContact)
                 {
                     return true;
                 }
