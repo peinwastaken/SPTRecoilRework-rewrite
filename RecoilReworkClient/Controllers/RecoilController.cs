@@ -74,6 +74,8 @@ namespace RecoilReworkClient.Controllers
         public float WeaponWeight;
         public float WeaponWeightAngleMult;
         public float WeaponWeightKickMult;
+
+        public float AttachmentRecoilReduction;
         
         /*
          * x - cam pos right
@@ -291,9 +293,9 @@ namespace RecoilReworkClient.Controllers
 
             // calculate angle pitch reduction from attachments and weapon weight
             RecalculateWeaponWeightValues();
-            float attachmentReduction = weapon.GetAttachmentRecoilReduction();
-            AnglePitchForce = verticalAngle * Mathf.Clamp01(1f + attachmentReduction) * WeaponWeightAngleMult;
-            AngleYawForce = horizontalAngle * Mathf.Clamp01(1f + attachmentReduction) * WeaponWeightAngleMult;
+            AttachmentRecoilReduction = weapon.GetAttachmentRecoilReduction();
+            AnglePitchForce = verticalAngle * Mathf.Clamp01(1f + AttachmentRecoilReduction) * WeaponWeightAngleMult;
+            AngleYawForce = horizontalAngle * Mathf.Clamp01(1f + AttachmentRecoilReduction) * WeaponWeightAngleMult;
             
             PositionBackwardsForce = backwardsRecoilClamped;
             
@@ -358,7 +360,7 @@ namespace RecoilReworkClient.Controllers
 
             // base values
             WeaponWeight = totalWeight;
-            WeaponWeightAngleMult = 0.65f + 3.2f * Mathf.Exp(-totalWeight * 0.4f);
+            WeaponWeightAngleMult = 0.2f + 3f * Mathf.Exp(-totalWeight * 0.3f);
             WeaponWeightKickMult = 1f + 8f * Mathf.Exp(-totalWeight * 1.5f);
             
             // springs
@@ -414,13 +416,20 @@ namespace RecoilReworkClient.Controllers
                 recoilKickForce.y *= 0.7f;
                 recoilKickForce.z *= 0.7f;
                 
-                recoilAngForce.x *= 0.7f;
-                recoilAngForce.y *= 0.7f;
-                recoilAngForce.z *= 0.7f;
+                //recoilAngForce.x *= 1f;
+                //recoilAngForce.y *= 1f;
+                //recoilAngForce.z *= 1f;
                 
                 recoilPosForce.x *= 0.3f;
                 recoilPosForce.y *= 0.7f;
                 recoilPosForce.z *= 0.3f;
+
+                // stupid bullpup "fix" because they cant equip buffer tubes or stocks
+                if (IsBullpup)
+                {
+                    recoilAngForce.x *= 0.8f;
+                    recoilAngForce.z *= 0.8f;
+                }
             }
             else
             {

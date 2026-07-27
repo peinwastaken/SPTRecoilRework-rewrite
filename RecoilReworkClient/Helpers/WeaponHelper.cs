@@ -10,14 +10,6 @@ namespace RecoilReworkClient.Helpers
 {
     public static class WeaponHelper
     {
-        private static Type[] _recoilAffectingModTypes =
-        [
-            typeof(FlashHiderItemClass),
-            typeof(MuzzleComboItemClass),
-            typeof(SilencerItemClass),
-            typeof(ForegripItemClass)
-        ];
-
         public static bool HasStock(this Weapon weapon)
         {
             // is weapon id in the bullpup array?
@@ -114,17 +106,13 @@ namespace RecoilReworkClient.Helpers
                 Item containedItem = slot.ContainedItem;
                 if (containedItem == null) continue;
                 
-                Type slotItemType = containedItem.GetType();
-                bool slotHasRecoilReducingItem = _recoilAffectingModTypes.IndexOf(slotItemType) >= 0;
-                
-                if (slotHasRecoilReducingItem)
-                {
-                    Mod mod = slot.ContainedItem as Mod;
-                    recoilReduction += mod.Recoil;
-                }
+                Mod mod = slot.ContainedItem as Mod;
+                if (mod == null) continue;
+                    
+                recoilReduction += mod.Recoil;
             }
             
-            return recoilReduction * 2 / 100f;
+            return recoilReduction / 100f;
         }
     } 
 }
