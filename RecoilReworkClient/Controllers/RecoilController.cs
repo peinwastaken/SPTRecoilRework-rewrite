@@ -616,12 +616,14 @@ namespace RecoilReworkClient.Controllers
                 normal = { textColor = Color.white }
             };
 
-            GUIStyle divider = new GUIStyle(GUI.skin.box)
+            GUIStyle divider = new GUIStyle(GUIStyle.none)
             {
                 normal = { background = Texture2D.whiteTexture },
-                margin = new RectOffset(0, 0, 1, 1),
+                margin = new RectOffset(0, 0, 5, 5),
+                padding = new RectOffset(0, 0, 0, 0),
                 fixedHeight = 1,
             };
+            divider.normal.background = Texture2D.whiteTexture;
             
             GUILayout.BeginVertical(style);
             GUILayout.Label("Weapon parameters", header);

@@ -50,6 +50,7 @@ namespace RecoilReworkClient
             new MovementContextSetLeftStancePatch().Enable();
             new MountedWeaponCameraPatch().Enable();
             new InitTransformsPatch().Enable();
+            new WeaponCtorPatch().Enable();
             // new ProcessEffectorsPatch().Enable();
             // new DisableLeftStanceFromBodyPatch().Enable();
             // new DisableLeftStanceFromHandsPatch().Enable();
