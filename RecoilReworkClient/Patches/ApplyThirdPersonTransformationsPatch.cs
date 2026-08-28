@@ -9,11 +9,11 @@ namespace RecoilReworkClient.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(GClass910), nameof(GClass910.ApplyTransformations));
+            return AccessTools.Method(typeof(ThirdPersonStrategy), nameof(ThirdPersonStrategy.ApplyTransformations));
         }
 
         [PatchPrefix]
-        public static bool PatchPrefix(GClass910 __instance, ProceduralWeaponAnimation pwa, float dt)
+        public static bool PatchPrefix(ThirdPersonStrategy __instance, ProceduralWeaponAnimation pwa, float dt)
         {
             pwa.ZeroAdjustments();
             pwa.UpdateAimWeight(dt);

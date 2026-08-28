@@ -1,13 +1,13 @@
+using Spectre.Console;
+using SPTarkov.Common.Logger;
 using SPTarkov.DI.Annotations;
-using SPTarkov.Server.Core.Models.Logging;
-using SPTarkov.Server.Core.Utils.Logger;
 
 namespace RecoilReworkServer.Helpers
 {
     [Injectable(InjectionType.Singleton)]
     public class DebugLogger(SptLogger<DebugLogger> logger, ConfigHelper configHelper)
     {
-        public void Log(string text, LogTextColor color, bool alwaysLog)
+        public void Log(string text, Color color, bool alwaysLog)
         {
             if (configHelper.EnableLogging || alwaysLog)
             {
@@ -17,22 +17,22 @@ namespace RecoilReworkServer.Helpers
         
         public void LogInfo(string text)
         {
-            Log(text, LogTextColor.White, false);
+            Log(text, Color.White, false);
         }
         
         public void LogWarning(string text)
         {
-            Log(text, LogTextColor.Yellow, false);
+            Log(text, Color.Yellow, false);
         }
 
         public void LogError(string text)
         {
-            Log(text, LogTextColor.Red, true);
+            Log(text, Color.Red, true);
         }
 
         public void LogSuccess(string text)
         {
-            Log(text, LogTextColor.Green, false);
+            Log(text, Color.Green, false);
         }
     }
 }

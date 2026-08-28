@@ -5,7 +5,7 @@ namespace RecoilReworkClient.Helpers;
 
 public static class AttributeHelper
 {
-    public static ItemAttributeClass GetItemAttribute(Item item, EItemAttributeId attributeId)
+    public static ItemAttribute GetItemAttribute(Item item, EItemAttributeId attributeId)
     {
         var attributes = item.Attributes;
         for (int i = 0; i < attributes.Count; i++)
@@ -23,9 +23,9 @@ public static class AttributeHelper
     public static bool UpdateItemAttribute(
         Item item,
         EItemAttributeId attributeId,
-        Action<ItemAttributeClass> update)
+        Action<ItemAttribute> update)
     {
-        ItemAttributeClass attribute = GetItemAttribute(item, attributeId);
+        ItemAttribute attribute = GetItemAttribute(item, attributeId);
         if (attribute == null) return false;
         
         update(attribute);
@@ -35,9 +35,9 @@ public static class AttributeHelper
     public static bool UpdateItemAttribute<T>(
         Item item,
         EItemAttributeId attributeId,
-        Action<T> update) where T : ItemAttributeClass
+        Action<T> update) where T : ItemAttribute
     {
-        ItemAttributeClass attribute = GetItemAttribute(item, attributeId);
+        ItemAttribute attribute = GetItemAttribute(item, attributeId);
         if (attribute is not T typedAttrbute) return false;
         
         update(typedAttrbute);

@@ -18,7 +18,7 @@ namespace RecoilReworkClient.Patches
         [PatchPrefix]
         private static bool Prefix(ProceduralWeaponAnimation __instance)
         {
-            Player.FirearmController firearmController = __instance.Shootingg.FirearmController;
+            Player.FirearmController firearmController = __instance.Shootingg._firearmController;
             if (firearmController == null) return true;
 
             Player player = firearmController.GetComponent<Player>();

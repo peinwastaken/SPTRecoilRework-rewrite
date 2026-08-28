@@ -112,8 +112,6 @@ namespace RecoilReworkClient.Controllers
         public bool HasStock = false;
         public bool IsBullpup = false;
 
-        private Texture2D _debugOverlayBg;
-
         private void Awake()
         {
             if (Instance != null)
@@ -179,10 +177,6 @@ namespace RecoilReworkClient.Controllers
             EnableCameraAngleFollow = CameraRecoilSettings.EnableAngleFollow.Value;
             CameraAngleFollowPitchMultiplier = CameraRecoilSettings.CameraRecoilPitchMultiplier.Value;
             CameraAngleFollowYawMultiplier = CameraRecoilSettings.CameraRecoilYawMultiplier.Value;
-
-            _debugOverlayBg = new Texture2D(1, 1);
-            _debugOverlayBg.SetPixel(0, 0, new Color(0f, 0f, 0f, 0.5f));
-            _debugOverlayBg.Apply();
         }
 
         private void Update()
@@ -472,7 +466,7 @@ namespace RecoilReworkClient.Controllers
                 AngleSprayPenalty = Mathf.Clamp(AngleSprayPenalty, 0f, SprayPenaltySettings.MaxSprayPenaltyMult.Value);
             }
 
-            if (IsFiringFullAuto() && !CurrentWeapon.IsStationaryWeapon)
+            if (pwa.CheckAutoFire() && !CurrentWeapon.IsStationaryWeapon)
             {
                 float shotsPerSecondDelta = Mathf.Clamp01(CurrentWeapon.FireRate / 1200f);
                 float autoCompPerShot = 0.05f + Mathf.Lerp(0f, 0.05f, shotsPerSecondDelta);
@@ -588,70 +582,5 @@ namespace RecoilReworkClient.Controllers
             lengthMult *= HasStock ? 0.5f : 1f;
             BarrelLengthKickMult = Mathf.Max(1f + lengthMult, 1f);
         }
-
-        private bool IsFiringFullAuto()
-        {
-            return ProceduralWeaponAnimation != null && ProceduralWeaponAnimation.method_18();
-        }
-        
-#if DEBUG
-        private void OnGUI()
-        {
-            if (!DebugSettings.EnableDebugOverlay.Value) return;
-            
-            GUIStyle style = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 20,
-                normal = {
-                    textColor = Color.white,
-                    background = _debugOverlayBg
-                },
-                
-            };
-
-            GUIStyle header = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 20,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = Color.white }
-            };
-
-            GUIStyle divider = new GUIStyle(GUIStyle.none)
-            {
-                normal = { background = Texture2D.whiteTexture },
-                margin = new RectOffset(0, 0, 5, 5),
-                padding = new RectOffset(0, 0, 0, 0),
-                fixedHeight = 1,
-            };
-            divider.normal.background = Texture2D.whiteTexture;
-            
-            GUILayout.BeginVertical(style);
-            GUILayout.Label("Weapon parameters", header);
-            GUILayout.Label($"Kick Pitch Force: {KickPitchForce:F2}");
-            GUILayout.Label($"Kick Yaw Force: {KickYawForce:F2}");
-            GUILayout.Label($"Kick Roll Force: {KickRollForce:F2}");
-            GUILayout.Box(GUIContent.none, divider, GUILayout.ExpandWidth(true));
-            GUILayout.Label($"Angle Pitch Force: {AnglePitchForce:F2}");
-            GUILayout.Label($"Angle Pitch Force: {AngleYawForce:F2}");
-            GUILayout.Label($"Angle Pitch Force: {AngleRollForce:F2}");
-            GUILayout.Box(GUIContent.none, divider, GUILayout.ExpandWidth(true));
-            GUILayout.Label($"Is Pistol: {IsPistol}");
-            GUILayout.Label($"Has Stock: {HasStock}");
-            GUILayout.Label($"Is Bullpup: {IsBullpup}");
-            
-            GUILayout.Label("Recoil parameters", header);
-            GUILayout.Label($"Spray Penalty: {AngleSprayPenalty:F2}");
-            GUILayout.Label($"Weapon Noise Angle: {WeaponNoiseAngle.Position.x * AngleSprayPenalty}, {WeaponNoiseAngle.Position.y * AngleSprayPenalty}");
-            GUILayout.Label($"Penalty Recovery Speed: {AngleRecoverySpeed:F2}");
-            GUILayout.Label($"Barrel Length: {BarrelLength:F2}");
-            GUILayout.Label($"Barrel Length Kick Multiplier: {BarrelLengthKickMult:F2}");
-            GUILayout.Label($"Auto-compensation Amount: {AutoCompensationAmount:F2}");
-            GUILayout.Label($"Weight kick multiplier: {WeaponWeightKickMult:F2}");
-            GUILayout.Label($"Weight angle multiplier: {WeaponWeightAngleMult:F2}");
-            GUILayout.EndVertical();
-            
-            Rect rect = GUILayoutUtility.GetLastRect();
-        }
-#endif
     }
 }

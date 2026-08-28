@@ -2,10 +2,7 @@ using RecoilReworkServer.Models;
 using SPTarkov.Common.Extensions;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
-using SPTarkov.Server.Core.Models.Logging;
-using SPTarkov.Server.Core.Utils.Logger;
 using System.Reflection;
-using System.Runtime.InteropServices.JavaScript;
 
 namespace RecoilReworkServer.Helpers
 {

@@ -1,6 +1,5 @@
 using Newtonsoft.Json;
 using RecoilReworkClient.Models;
-using RootMotion.FinalIK;
 using SPT.Common.Http;
 using System;
 using System.Collections.Generic;

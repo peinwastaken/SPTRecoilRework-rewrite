@@ -1,6 +1,7 @@
 using EFT;
 using HarmonyLib;
 using RecoilReworkClient.Controllers;
+using RecoilReworkClient.Controllers.Debug;
 using SPT.Reflection.Patching;
 using System.Reflection;
 
@@ -20,6 +21,7 @@ namespace RecoilReworkClient.Patches
             {
                 __instance.gameObject.AddComponent<LeftStanceStateController>();
                 __instance.gameObject.AddComponent<RecoilController>();
+                __instance.gameObject.AddComponent<RecoilControllerDebugOverlay>();
             }
         }
     }

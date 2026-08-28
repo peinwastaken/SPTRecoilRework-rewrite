@@ -21,7 +21,7 @@ namespace RecoilReworkClient.Patches
         {
             try
             {
-                Player.FirearmController fc = __instance.FirearmController;
+                Player.FirearmController fc = __instance._firearmController;
                 if (fc == null) return;
                 Player player = fc.GetComponent<Player>();
                 if (player == null || !player.IsYourPlayer) return;

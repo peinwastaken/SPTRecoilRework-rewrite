@@ -16,7 +16,7 @@ namespace RecoilReworkClient.Patches
         [PatchPrefix]
         private static bool Prefix(ShotEffector __instance)
         {
-            Player.FirearmController fc = __instance.FirearmController;
+            Player.FirearmController fc = __instance._firearmController;
             Player player = fc.GetComponent<Player>();
             if (!player.IsYourPlayer) return true;
             

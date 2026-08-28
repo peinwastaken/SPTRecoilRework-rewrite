@@ -20,7 +20,7 @@ public class ProcessEffectorsPatch : ModulePatch
         int nFixedFrames,
         Vector3 motion,
         Vector3 velocity,
-        GInterface38 ____strategy)
+        IProceduralAnimationStrategy ____strategy)
     {
         __instance.MotionReact.Motion = motion;
         __instance.MotionReact.Velocity = velocity;

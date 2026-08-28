@@ -1,4 +1,5 @@
 using BepInEx.Configuration;
+using RecoilReworkClient.Controllers.Debug;
 
 namespace RecoilReworkClient.Config.Settings
 {
@@ -6,6 +7,7 @@ namespace RecoilReworkClient.Config.Settings
     {
         public static ConfigEntry<bool> EnableLogging { get; private set; }
         public static ConfigEntry<bool> EnableDebugOverlay { get; private set; }
+        public static ConfigEntry<int> DebugOverlayFontSize { get; private set; }
 
         public static void Bind(int order, string category, ConfigFile config)
         {
@@ -16,7 +18,7 @@ namespace RecoilReworkClient.Config.Settings
                 "Enable Debug Logging",
                 false,
                 new ConfigDescription(
-                    "Enables debug logging in BepInEx console",
+                    "Enables debug logging in BepInEx console.",
                     null,
                     new ConfigurationManagerAttributes { Order = 1000, IsAdvanced = true}
                 )
@@ -32,6 +34,20 @@ namespace RecoilReworkClient.Config.Settings
                     new ConfigurationManagerAttributes { Order = 990, IsAdvanced = true}
                 )
             );
+
+            DebugOverlayFontSize = config.Bind(
+                category,
+                "Debug Overlay Font Size",
+                4,
+                new ConfigDescription(
+                    "Changes the debug overlay font size.",
+                    new AcceptableValueRange<int>(1, 24),
+                    new ConfigurationManagerAttributes { Order = 980, IsAdvanced = true }
+                )
+            );
+
+            EnableDebugOverlay.SettingChanged += (_,_) => RecoilControllerDebugOverlay.Instance.ToggleVisibility(EnableDebugOverlay.Value);
+            DebugOverlayFontSize.SettingChanged += (_,_) => RecoilControllerDebugOverlay.Instance.UpdateFontSize(DebugOverlayFontSize.Value);
         }
     }
 }

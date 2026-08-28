@@ -24,13 +24,15 @@ namespace RecoilReworkClient.Helpers
                 return false;
             }
             
-            // does weapon have a stock or buffer tube equipped?
+            // does weapon have a stock with shoulder contact equipped or literally anything with shoulder contact?
             foreach (Mod mod in weapon.Mods)
             {
-                if (mod is StockItemClass || mod.Template.HasShoulderContact)
+                if (mod is Stock && mod.Template.HasShoulderContact)
                 {
                     return true;
                 }
+
+                return mod.Template.HasShoulderContact;
             }
             
             return false;

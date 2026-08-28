@@ -1,38 +1,38 @@
 ﻿using RecoilReworkServer.Helpers;
 using RecoilReworkServer.Models;
+using Spectre.Console;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
-using SPTarkov.Server.Core.Helpers;
+using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Models.Common;
-using SPTarkov.Server.Core.Models.Logging;
-using SPTarkov.Server.Core.Services;
+using SPTarkov.Server.Core.Models.Spt.Tables;
 using ItemHelper = RecoilReworkServer.Helpers.ItemHelper;
 
 namespace RecoilReworkServer
 {
-    [Injectable(TypePriority = OnLoadOrder.PostDBModLoader + 67)]
+    [Injectable(TypePriority = OnLoadOrder.PostLoad + 67)]
     public class RecoilReworkMod(
         ModHelper modHelper,
-        DatabaseService dbService,
+        TemplateTable templateTable,
         ItemHelper itemHelper,
         LoadHelper loadHelper,
         ModPaths modPaths,
         DebugLogger logger) : IOnLoad
     {
-        public Task OnLoad()
+        public Task OnLoadAsync(CancellationToken cancellationToken)
         {
             LoadCaliberData();
             LoadWeaponData();
          
             List<string> randomStrings = modHelper.GetJsonDataFromFile<List<string>>(modPaths.ConfigPath, "randomstrings.jsonc");
-            logger.Log($"Successfully loaded Recoil Rework! Loaded data for {Globals.GlobalData.CaliberData.Count} calibers and {Globals.GlobalData.WeaponData.Count} weapons. {randomStrings.GetRandom()}", LogTextColor.Magenta, true);
+            logger.Log($"Successfully loaded Recoil Rework! Loaded data for {Globals.GlobalData.CaliberData.Count} calibers and {Globals.GlobalData.WeaponData.Count} weapons. {randomStrings.GetRandom()}", Color.Magenta, true);
             
             return Task.CompletedTask;
         }
 
         private void LoadWeaponData()
         {
-            var items = dbService.GetItems();
+            var items = templateTable.Items;
             var fullData = loadHelper.LoadAllFromDirectory<List<WeaponData>>(modPaths.WeaponDataPath);
 
             foreach (var weaponData in fullData)
@@ -66,7 +66,7 @@ namespace RecoilReworkServer
                                 itemHelper.UpdateBaseItem(items[id], data.OverrideProperties);
                                 Globals.GlobalData.WeaponData.Add(id,  data.RecoilModifiers);
                         
-                                logger.LogInfo($"Loaded weapon data for {id} :-)");
+                                logger.LogInfo($"Loaded weapon data for {id}");
                             }
                             else
                             {
@@ -87,7 +87,7 @@ namespace RecoilReworkServer
             {
                 foreach (var data in caliberData)
                 {
-                    logger.LogInfo($"[Recoil Rework] Loaded caliber data for {data.Key} :-)");
+                    logger.LogInfo($"[Recoil Rework] Loaded caliber data for {data.Key}");
                     loadedData.Add(data.Key, data.Value);
                 }
             }

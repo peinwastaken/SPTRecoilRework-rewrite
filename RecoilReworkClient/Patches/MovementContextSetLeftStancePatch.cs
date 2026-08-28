@@ -13,7 +13,7 @@ namespace RecoilReworkClient.Patches
         protected override MethodBase GetTargetMethod()
         {
             _playerField = AccessTools.Field(typeof(MovementContext), "_player");
-            return AccessTools.Method(typeof(MovementContext), nameof(MovementContext.method_25));
+            return AccessTools.Method(typeof(MovementContext), nameof(MovementContext.SetAnimatorLeftStanceInOneFrame));
         }
 
         [PatchPrefix]

@@ -29,7 +29,7 @@ public class InitTransformsPatch : ModulePatch
             if (controller == null) return;
             
             Transform fireport = __instance.HandsContainer.Fireport;
-            Transform modMagazine = TransformHelperClass.FindTransformRecursive(hierarchy.transform, "mod_magazine");
+            Transform modMagazine = TransformTools.FindTransformRecursive(hierarchy.transform, "mod_magazine");
             if (modMagazine == null) return;
             
             // temu barrel length
