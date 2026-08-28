@@ -5,6 +5,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <Version>1.1.0</Version>
+        <SPTModType>Server</SPTModType>
     </PropertyGroup>
 
     <ItemGroup>
@@ -18,8 +19,4 @@
     <ItemGroup>
       <Folder Include="Resources\" />
     </ItemGroup>
-
-    <PropertyGroup>
-        <SPTModType>Server</SPTModType>
-    </PropertyGroup>
 </Project>
