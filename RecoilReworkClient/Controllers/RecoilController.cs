@@ -69,7 +69,7 @@ namespace RecoilReworkClient.Controllers
         public float AutoCompensationDelayAfterShot = 0.2f;
 
         public float BarrelLength;
-        public float BarrelLengthKickMult;
+        public float BarrelLengthKickMult = 1f;
 
         public float WeaponWeight;
         public float WeaponWeightAngleMult;
@@ -100,6 +100,7 @@ namespace RecoilReworkClient.Controllers
         private float _sprayPenaltyYawModifier = 1f;
         private float _maxWeaponRollNoiseAng = 3f;
         private float _maxWeaponWeight = 15f;
+        private Vector3? _chamberPosition;
 
         private FieldInfo _adjustCollimatorsToTrajectoryField;
         private FieldInfo _hasPairOfIronsTransformsField;
@@ -247,51 +248,33 @@ namespace RecoilReworkClient.Controllers
             CurrentWeapon = weapon;
             
             CurrentCaliberData = weapon.GetCaliberData();
-            RecoilModifierData recoilData = weapon.GetModifierData();
             float totalWeight = weapon.TotalWeight;
             
             IsPistol = weapon.IsPistol();
             HasStock = weapon.HasStock();
             IsBullpup = weapon.IsBullpup();
             
-            float verticalKickModifier = recoilData.VerticalKickMultiplier;
-            float horizontalKickModifier = recoilData.HorizontalKickMultiplier;
-            
-            float verticalKick = CurrentCaliberData.BaseVerticalKick * verticalKickModifier * BaseRecoilSettings.BaseKickMultiplier.Value.x;
-            float horizontalKick = CurrentCaliberData.BaseHorizontalKick * horizontalKickModifier * BaseRecoilSettings.BaseKickMultiplier.Value.y;
+            Vector2 kick = RecoilCalculator.GetKick(weapon);
             float rollKick = CurrentCaliberData.BaseRollKick;
-
-            float verticalAngle = verticalKick * BaseRecoilSettings.WeaponKickToAngleMult.Value * BaseRecoilSettings.BaseAngleMultiplier.Value.x;
-            float horizontalAngle = horizontalKick * BaseRecoilSettings.WeaponKickToAngleMult.Value * BaseRecoilSettings.BaseAngleMultiplier.Value.y;
             
             float caliberEnergy = new Vector2(CurrentCaliberData.BaseVerticalKick, CurrentCaliberData.BaseHorizontalKick).magnitude * 0.01f;
             
-            float backwardsVertMult = 1f + BaseRecoilSettings.BackwardsToAngleRecoilModifier.Value.x * Mathf.Pow(PositionBackwardsForce, 2f);
-            float backwardsHorMult = 1f + BaseRecoilSettings.BackwardsToAngleRecoilModifier.Value.y * Mathf.Pow(PositionBackwardsForce, 2f);
-            verticalAngle *= backwardsVertMult;
-            horizontalAngle *= backwardsHorMult;
-
-            float backwardsRecoilClamped = Mathf.Clamp(CurrentCaliberData.BaseBackwardsRecoil, 0f, 4f);
-            
             // set caliber kick and recoil properties
-            KickPitchForce = verticalKick;
-            KickYawForce = horizontalKick;
+            KickPitchForce = kick.x;
+            KickYawForce = kick.y;
             KickRollForce = rollKick;
 
             // TODO: figure out a better way to handle recoildelta for attachments
             // probably use just foregrips, stocks and muzzle brakes to calculate recoil delta
-            /*
-            AnglePitchForce = verticalAngle + verticalAngle * weapon.RecoilDelta;
-            AngleYawForce = horizontalAngle + horizontalAngle * weapon.RecoilDelta;
-            */
 
             // calculate angle pitch reduction from attachments and weapon weight
             RecalculateWeaponWeightValues();
             AttachmentRecoilReduction = weapon.GetAttachmentRecoilReduction();
-            AnglePitchForce = verticalAngle * Mathf.Clamp01(1f + AttachmentRecoilReduction) * WeaponWeightAngleMult;
-            AngleYawForce = horizontalAngle * Mathf.Clamp01(1f + AttachmentRecoilReduction) * WeaponWeightAngleMult;
+            Vector2 angleRecoil = RecoilCalculator.GetAngleRecoil(weapon, totalWeight, AttachmentRecoilReduction);
+            AnglePitchForce = angleRecoil.x;
+            AngleYawForce = angleRecoil.y;
             
-            PositionBackwardsForce = backwardsRecoilClamped;
+            PositionBackwardsForce = RecoilCalculator.GetBackwardsForce(CurrentCaliberData);
             
             // calculate position spring damping and frequency from caliber backwards force
             float baseBackwardsFrequency = 5f;
@@ -343,6 +326,7 @@ namespace RecoilReworkClient.Controllers
                 }
             }
 
+            UpdateBarrelLength(pwa);
             LeftStanceController.CalculateShoulderSwapSpeed(totalWeight);
             pwa.CrankRecoil = GeneralSettings.CrankRecoil.Value;
         }
@@ -354,7 +338,7 @@ namespace RecoilReworkClient.Controllers
 
             // base values
             WeaponWeight = totalWeight;
-            WeaponWeightAngleMult = 0.2f + 3f * Mathf.Exp(-totalWeight * 0.3f);
+            WeaponWeightAngleMult = RecoilCalculator.GetWeightAngleMult(totalWeight);
             WeaponWeightKickMult = 1f + 8f * Mathf.Exp(-totalWeight * 1.5f);
             
             // springs
@@ -410,27 +394,18 @@ namespace RecoilReworkClient.Controllers
                 recoilKickForce.y *= 0.7f;
                 recoilKickForce.z *= 0.7f;
                 
-                //recoilAngForce.x *= 1f;
-                //recoilAngForce.y *= 1f;
-                //recoilAngForce.z *= 1f;
-                
                 recoilPosForce.x *= 0.3f;
                 recoilPosForce.y *= 0.7f;
                 recoilPosForce.z *= 0.3f;
-
-                // stupid bullpup "fix" because they cant equip buffer tubes or stocks
-                if (IsBullpup)
-                {
-                    recoilAngForce.x *= 0.8f;
-                    recoilAngForce.z *= 0.8f;
-                }
             }
             else
             {
-                recoilAngForce.x *= 1.3f;
                 recoilAngForce.y *= 1.3f;
-                recoilAngForce.z *= 1.3f;
             }
+
+            float stockAngleMult = RecoilCalculator.GetStockAngleMult(HasStock, IsBullpup);
+            recoilAngForce.x *= stockAngleMult;
+            recoilAngForce.z *= stockAngleMult;
 
             /*
             if (IsPistol)
@@ -574,13 +549,35 @@ namespace RecoilReworkClient.Controllers
             }
         }
 
-        public void SetBarrelLength(float length)
+        // chamber is only read on draw, reload animations move it around
+        public void InitBarrel(ProceduralWeaponAnimation pwa)
         {
-            BarrelLength = length;
+            bool found = BarrelHelper.TryGetChamber(pwa.HandsContainer.Weapon, pwa.HandsContainer.Fireport, out Vector3 chamber);
+            _chamberPosition = found ? chamber : null;
+            BarrelLength = 0f;
+            BarrelLengthKickMult = 1f;
+            UpdateBarrelLength(pwa);
+
+            if (DebugSettings.EnableLogging.Value)
+            {
+                Plugin.Logger.LogInfo($"Barrel length: {BarrelLength:F3}, kick mult: {BarrelLengthKickMult:F3}, chamber found: {found}");
+            }
+        }
+
+        private void UpdateBarrelLength(ProceduralWeaponAnimation pwa)
+        {
+            Transform weapon = pwa.HandsContainer.Weapon;
+            Transform fireport = pwa.HandsContainer.Fireport;
+            if (_chamberPosition == null || !weapon || !fireport) return;
+
+            BarrelLength = BarrelHelper.GetBarrelLength(weapon, fireport, _chamberPosition.Value);
+            
             // holy magic numbers!!
-            float lengthMult = 0.5f * Mathf.Exp(-length * 5f);
+            float lengthMult = 0.5f * Mathf.Exp(-BarrelLength * 5f);
             lengthMult *= HasStock ? 0.5f : 1f;
-            BarrelLengthKickMult = Mathf.Max(1f + lengthMult, 1f);
+            // 5 is the settings default, so it means no change
+            lengthMult *= OnShotSettings.BarrelLengthKickMultModifier.Value / 5f;
+            BarrelLengthKickMult = 1f + lengthMult;
         }
     }
 }

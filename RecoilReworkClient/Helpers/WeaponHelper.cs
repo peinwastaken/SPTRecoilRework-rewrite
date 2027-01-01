@@ -24,15 +24,13 @@ namespace RecoilReworkClient.Helpers
                 return false;
             }
             
-            // does weapon have a stock with shoulder contact equipped or literally anything with shoulder contact?
+            // does weapon have literally anything with shoulder contact equipped?
             foreach (Mod mod in weapon.Mods)
             {
-                if (mod is Stock && mod.Template.HasShoulderContact)
+                if (mod.Template.HasShoulderContact)
                 {
                     return true;
                 }
-
-                return mod.Template.HasShoulderContact;
             }
             
             return false;

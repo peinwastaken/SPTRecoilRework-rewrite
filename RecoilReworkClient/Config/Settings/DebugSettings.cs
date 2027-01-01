@@ -46,8 +46,15 @@ namespace RecoilReworkClient.Config.Settings
                 )
             );
 
-            EnableDebugOverlay.SettingChanged += (_,_) => RecoilControllerDebugOverlay.Instance.ToggleVisibility(EnableDebugOverlay.Value);
-            DebugOverlayFontSize.SettingChanged += (_,_) => RecoilControllerDebugOverlay.Instance.UpdateFontSize(DebugOverlayFontSize.Value);
+            // no overlay outside of raid/hideout, it reads the config itself when it spawns
+            EnableDebugOverlay.SettingChanged += (_,_) =>
+            {
+                if (RecoilControllerDebugOverlay.Instance) RecoilControllerDebugOverlay.Instance.ToggleVisibility(EnableDebugOverlay.Value);
+            };
+            DebugOverlayFontSize.SettingChanged += (_,_) =>
+            {
+                if (RecoilControllerDebugOverlay.Instance) RecoilControllerDebugOverlay.Instance.UpdateFontSize(DebugOverlayFontSize.Value);
+            };
         }
     }
 }
