@@ -2,7 +2,7 @@ using EFT;
 using HarmonyLib;
 using RecoilReworkClient.Controllers;
 using RecoilReworkClient.Controllers.Debug;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
 
 namespace RecoilReworkClient.Patches

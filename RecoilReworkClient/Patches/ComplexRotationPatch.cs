@@ -2,7 +2,7 @@ using EFT;
 using EFT.Animations;
 using HarmonyLib;
 using RecoilReworkClient.Controllers;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
 using UnityEngine;
 

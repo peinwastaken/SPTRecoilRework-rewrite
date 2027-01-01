@@ -7,7 +7,7 @@ using UnityEngine.Serialization;
 
 namespace RecoilReworkClient.Controllers
 {
-    public class LeftStanceStateController : MonoBehaviour
+    public class LeftStanceStateController(IntPtr pointer) : MonoBehaviour(pointer)
     {
         public Player Player;
         

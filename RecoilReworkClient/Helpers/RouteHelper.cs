@@ -1,8 +1,8 @@
-using Newtonsoft.Json;
 using RecoilReworkClient.Models;
-using SPT.Common.Http;
+using SPTushonka.Common.Http;
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 
 namespace RecoilReworkClient.Helpers
 {
@@ -14,7 +14,7 @@ namespace RecoilReworkClient.Helpers
             {
                 string route = "/recoilrework/caliberdata";
                 string response = RequestHandler.GetJson(route);
-                return JsonConvert.DeserializeObject<Dictionary<string, CaliberData>>(response);
+                return JsonSerializer.Deserialize<Dictionary<string, CaliberData>>(response);
             }
             catch (Exception ex)
             {
@@ -29,7 +29,7 @@ namespace RecoilReworkClient.Helpers
             {
                 string route = "/recoilrework/weapondata";
                 string response = RequestHandler.GetJson(route);
-                return JsonConvert.DeserializeObject<Dictionary<string, RecoilModifierData>>(response);
+                return JsonSerializer.Deserialize<Dictionary<string, RecoilModifierData>>(response);
             }
             catch (Exception ex)
             {

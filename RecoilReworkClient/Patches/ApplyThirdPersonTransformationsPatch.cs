@@ -1,6 +1,6 @@
 using EFT.Animations;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
 
 namespace RecoilReworkClient.Patches

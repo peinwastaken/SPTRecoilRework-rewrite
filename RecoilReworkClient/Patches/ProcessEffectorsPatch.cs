@@ -1,6 +1,6 @@
 using EFT.Animations;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
 using UnityEngine;
 
@@ -19,14 +19,13 @@ public class ProcessEffectorsPatch : ModulePatch
         float deltaTime,
         int nFixedFrames,
         Vector3 motion,
-        Vector3 velocity,
-        IProceduralAnimationStrategy ____strategy)
+        Vector3 velocity)
     {
         __instance.MotionReact.Motion = motion;
         __instance.MotionReact.Velocity = velocity;
-        ____strategy.ProcessEffectors(__instance, deltaTime, nFixedFrames);
-        ____strategy.ApplyTransformations(__instance, deltaTime);
-        ____strategy.ApplyCameraTransformations(__instance, deltaTime);
+        __instance._strategy.ProcessEffectors(__instance, deltaTime, nFixedFrames);
+        __instance._strategy.ApplyTransformations(__instance, deltaTime, false);
+        __instance._strategy.ApplyCameraTransformations(__instance, deltaTime);
         return false;
     }
 }

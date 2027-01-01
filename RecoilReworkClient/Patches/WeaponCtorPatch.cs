@@ -1,7 +1,8 @@
 using EFT.InventoryLogic;
 using HarmonyLib;
 using RecoilReworkClient.Helpers;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
+using System;
 using System.Reflection;
 using UnityEngine;
 
@@ -29,17 +30,32 @@ public class WeaponCtorPatch : ModulePatch
 
     private static void SetRecoilStat(Weapon weapon, EItemAttributeId attributeId, int axis)
     {
+        // the weapon owns these delegates. a strong capture from our side would keep every gun ever made in memory
+        var weaponRef = new Il2CppSystem.WeakReference(weapon);
+
         AttributeHelper.UpdateItemAttribute<RangedItemAttribute>(weapon, attributeId, attribute =>
         {
             // the bar draws base + base * delta
-            attribute.Base = () => RecoilCalculator.GetBareStatRecoil(weapon)[axis];
-            attribute.Delta = () =>
+            attribute.Base = new Func<float>(() => GetBareStat(weaponRef, axis));
+            attribute.Delta = new Func<float>(() =>
             {
-                float bare = RecoilCalculator.GetBareStatRecoil(weapon)[axis];
-                return bare > 0f ? RecoilCalculator.GetStatRecoil(weapon)[axis] / bare - 1f : 0f;
-            };
-            attribute.StringValue = () => Mathf.RoundToInt(RecoilCalculator.GetStatRecoil(weapon)[axis]).ToString();
+                float bare = GetBareStat(weaponRef, axis);
+                return bare > 0f ? GetStat(weaponRef, axis) / bare - 1f : 0f;
+            });
+            attribute.StringValue = new Func<string>(() => Mathf.RoundToInt(GetStat(weaponRef, axis)).ToString());
             attribute.Range = new Vector2(0f, 500f);
         });
+    }
+
+    private static float GetStat(Il2CppSystem.WeakReference weaponRef, int axis)
+    {
+        Weapon weapon = weaponRef.Target?.TryCast<Weapon>();
+        return weapon == null ? 0f : RecoilCalculator.GetStatRecoil(weapon)[axis];
+    }
+
+    private static float GetBareStat(Il2CppSystem.WeakReference weaponRef, int axis)
+    {
+        Weapon weapon = weaponRef.Target?.TryCast<Weapon>();
+        return weapon == null ? 0f : RecoilCalculator.GetBareStatRecoil(weapon)[axis];
     }
 }

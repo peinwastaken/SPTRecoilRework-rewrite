@@ -1,5 +1,6 @@
-﻿using BepInEx;
+using BepInEx;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using RecoilReworkClient.Config;
 using RecoilReworkClient.Config.Settings;
 using RecoilReworkClient.Helpers;
@@ -10,17 +11,18 @@ using System.Collections.Generic;
 
 namespace RecoilReworkClient
 {
-    [BepInPlugin("com.pein.recoilrework2", "Recoil Rework Rewrite", "1.2.0")]
-    public class Plugin : BaseUnityPlugin
+    [BepInPlugin("com.pein.recoilrework2", "Recoil Rework Rewrite", "2.0.0")]
+    [BepInDependency("com.sptushonka.core")]
+    public class Plugin : BasePlugin
     {
-        internal static new ManualLogSource Logger;
+        internal static ManualLogSource Logger;
 
         public static Dictionary<string, CaliberData> CaliberData;
         public static Dictionary<string, RecoilModifierData> RecoilModifierData;
 
-        private void Awake()
+        public override void Load()
         {
-            Logger = base.Logger;
+            Logger = Log;
 
             try
             {
@@ -28,7 +30,7 @@ namespace RecoilReworkClient
                 FetchData();
                 BindConfigs();
             
-                Logger.LogInfo($"Loaded Recoil Rework {MyPluginInfo.PLUGIN_VERSION}!");
+                Logger.LogInfo($"Loaded Recoil Rework {MetadataHelper.GetMetadata(this).Version}!");
             }
             catch (Exception ex)
             {
@@ -41,8 +43,7 @@ namespace RecoilReworkClient
         {
             new ComplexRotationPatch().Enable();
             new RecalculateRecoilParamsPatch().Enable();
-            new SetStableModePatch().Enable();
-            new ShotEffectorProcessPatch().Enable();
+            new AddRecoilForcePatch().Enable();
             new PlayerInitPatch().Enable();
             new LerpCameraPatch().Enable();
             new MovementContextToggleStancePatch().Enable();

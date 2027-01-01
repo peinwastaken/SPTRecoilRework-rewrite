@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace RecoilReworkClient.Helpers
@@ -8,8 +7,6 @@ namespace RecoilReworkClient.Helpers
     {
         // keeps underbarrel launchers out of the muzzle search
         private const float MaxBoreOffset = 0.03f;
-
-        private static readonly List<Transform> _transforms = new List<Transform>();
 
         // everything is measured in weapon bone space, the first person arms are squashed by fov
         public static bool TryGetChamber(Transform weapon, Transform fireport, out Vector3 chamber)
@@ -20,8 +17,7 @@ namespace RecoilReworkClient.Helpers
             GetBore(weapon, fireport, out Vector3 muzzle, out Vector3 direction);
             float closest = float.MaxValue;
 
-            weapon.GetComponentsInChildren(true, _transforms);
-            foreach (Transform transform in _transforms)
+            foreach (Transform transform in weapon.GetComponentsInChildren<Transform>(true))
             {
                 if (!transform.name.StartsWith("patron_in_weapon", StringComparison.OrdinalIgnoreCase)) continue;
 
@@ -34,7 +30,6 @@ namespace RecoilReworkClient.Helpers
                 chamber = position;
             }
 
-            _transforms.Clear();
             return closest < float.MaxValue;
         }
 
@@ -44,8 +39,7 @@ namespace RecoilReworkClient.Helpers
             float extension = 0f;
 
             // fireport stays on the barrel, suppressors only mark their tip with a muzzleflash
-            weapon.GetComponentsInChildren(true, _transforms);
-            foreach (Transform transform in _transforms)
+            foreach (Transform transform in weapon.GetComponentsInChildren<Transform>(true))
             {
                 if (!transform.name.StartsWith("muzzleflash", StringComparison.OrdinalIgnoreCase)) continue;
 
@@ -55,7 +49,6 @@ namespace RecoilReworkClient.Helpers
                 extension = Mathf.Max(extension, Vector3.Dot(offset, direction));
             }
 
-            _transforms.Clear();
             return Mathf.Max(0f, Vector3.Dot(muzzle - chamber, direction) + extension);
         }
 

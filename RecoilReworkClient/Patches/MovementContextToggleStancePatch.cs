@@ -1,25 +1,22 @@
 using EFT;
 using HarmonyLib;
 using RecoilReworkClient.Controllers;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
 
 namespace RecoilReworkClient.Patches
 {
     public class MovementContextToggleStancePatch : ModulePatch
     {
-        private static FieldInfo _playerField;
-        
         protected override MethodBase GetTargetMethod()
         {
-            _playerField = AccessTools.Field(typeof(MovementContext), "_player");
             return AccessTools.Method(typeof(MovementContext), nameof(MovementContext.SetAnimatorLeftStance));
         }
 
         [PatchPrefix]
         private static bool PatchPrefix(MovementContext __instance, bool enable)
         {
-            Player player = (Player)_playerField.GetValue(__instance);
+            Player player = __instance._player;
 
             if (player.UsedSimplifiedSkeleton)
             {

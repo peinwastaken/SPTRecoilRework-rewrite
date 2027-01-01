@@ -2,7 +2,7 @@ using EFT;
 using EFT.Animations;
 using HarmonyLib;
 using RecoilReworkClient.Controllers;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System;
 using System.Reflection;
 
@@ -16,13 +16,14 @@ public class InitTransformsPatch : ModulePatch
     }
 
     [PatchPostfix]
-    private static void PatchPostfix(ProceduralWeaponAnimation __instance, Player.FirearmController ____firearmController)
+    private static void PatchPostfix(ProceduralWeaponAnimation __instance)
     {
         try
         {
-            if (____firearmController == null) return;
+            Player.FirearmController firearmController = __instance._firearmController;
+            if (firearmController == null) return;
             
-            RecoilController controller = ____firearmController.GetComponent<RecoilController>();
+            RecoilController controller = firearmController.GetComponent<RecoilController>();
             if (controller == null) return;
             
             controller.InitBarrel(__instance);

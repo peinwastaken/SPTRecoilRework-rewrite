@@ -3,7 +3,7 @@ setlocal
 
 set "rootDir=%~dp0"
 set "releaseDir=%rootDir%Release"
-set "outFile=%rootDir%RecoilRework.7z"
+set "outFile=%rootDir%RecoilRework-2.0.0-SPT5.0.7z"
 set "sevenZip=%ProgramFiles%\7-Zip\7z.exe"
 
 if not exist "%sevenZip%" set "sevenZip=%ProgramFiles(x86)%\7-Zip\7z.exe"

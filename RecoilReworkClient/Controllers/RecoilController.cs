@@ -1,20 +1,18 @@
 using EFT;
 using EFT.Animations;
 using EFT.InventoryLogic;
-using HarmonyLib;
 using RecoilReworkClient.Config.Settings;
 using RecoilReworkClient.Helpers;
 using RecoilReworkClient.Models;
 using RecoilReworkClient.Physics;
 using System;
-using System.Reflection;
 using UnityEngine;
 using Random = UnityEngine.Random;
 using Spring = RecoilReworkClient.Physics.Spring;
 
 namespace RecoilReworkClient.Controllers
 {
-    public class RecoilController : MonoBehaviour
+    public class RecoilController(IntPtr pointer) : MonoBehaviour(pointer)
     {
         public static RecoilController Instance;
         
@@ -102,12 +100,6 @@ namespace RecoilReworkClient.Controllers
         private float _maxWeaponWeight = 15f;
         private Vector3? _chamberPosition;
 
-        private FieldInfo _adjustCollimatorsToTrajectoryField;
-        private FieldInfo _hasPairOfIronsTransformsField;
-        private FieldInfo _currentLosDeltaAngleField;
-        private FieldInfo _losDeltaAngleField;
-        private FieldInfo _targetScopeRotationField;
-        private FieldInfo _displacementStrField;
         
         public bool IsPistol = false;
         public bool HasStock = false;
@@ -121,12 +113,6 @@ namespace RecoilReworkClient.Controllers
                 return;
             }
 
-            _adjustCollimatorsToTrajectoryField = AccessTools.Field(typeof(ProceduralWeaponAnimation), "_adjustCollimatorsToTrajectory");
-            _hasPairOfIronsTransformsField = AccessTools.Field(typeof(ProceduralWeaponAnimation), "_hasPairOfIronSightTransforms");
-            _currentLosDeltaAngleField = AccessTools.Field(typeof(ProceduralWeaponAnimation), "_currentLineOfSightDeltaAngle");
-            _losDeltaAngleField = AccessTools.Field(typeof(ProceduralWeaponAnimation), "_lineOfSightDeltaAngle");
-            _targetScopeRotationField = AccessTools.Field(typeof(ProceduralWeaponAnimation), "_targetScopeRotation");
-            _displacementStrField = AccessTools.Field(typeof(ProceduralWeaponAnimation), "_displacementStr");
 
             Instance = this;
             Player = GetComponent<Player>();
@@ -459,7 +445,6 @@ namespace RecoilReworkClient.Controllers
             _tempRot = pwa.HandsContainer.WeaponRootAnim.rotation;
             _localRot = Quaternion.identity;
 
-            float displacementStr = (float)_displacementStrField.GetValue(pwa);
             
             Vector3 handsRot = pwa.HandsContainer.HandsRotation.Get();
             Vector3 handSway = pwa.HandsContainer.SwaySpring.Value;
@@ -467,10 +452,19 @@ namespace RecoilReworkClient.Controllers
             // wtf bsg
             Vector3 tremorOffset = pwa.Shootingg.CurrentRecoilEffect.HandRotationRecoilEffect.Offset;
 
-            handsRot += displacementStr * (pwa.IsAiming ? pwa.AimingDisplacementStr : 1f) * new Vector3(handSway.x, 0f, handSway.z);
+            // 5.0 drops this part of the sway completely while aiming
+            if (!pwa._isAiming)
+            {
+                handsRot += pwa._displacementStr * new Vector3(handSway.x, 0f, handSway.z);
+            }
+
             handsRot += handSway;
             
             DeferredRotateCustomOrder(pwa, pivot, handsRot);
+
+            // new in 5.0, the guns own aiming motion
+            Vector3 aimingPivot = pwa._folded ? pwa.HandsContainer.RotationCenterWoStock : pwa.HandsContainer.RotationCenter;
+            DeferredRotateCustomOrder(pwa, pwa.HandsContainer.WeaponRootAnim.TransformPoint(aimingPivot), pwa.WeaponAiming.GetRotation());
 
             // do recoil kick
             Vector3 recoilPivot = _tempPos + _tempRot * pwa.GetRecoilPivot();
@@ -497,7 +491,7 @@ namespace RecoilReworkClient.Controllers
             ApplyAimingAlignment(dt);
             
             // current scope rotation
-            Quaternion targetScopeRotation = (Quaternion)_targetScopeRotationField.GetValue(pwa);
+            Quaternion targetScopeRotation = pwa._targetScopeRotation;
             _scopeRot = Quaternion.Lerp(_scopeRot, pwa.IsAiming ? targetScopeRotation : Quaternion.identity, pwa.CameraSmoothTime * pwa.AimingSpeed * dt);
             
             pwa.HandsContainer.WeaponRootAnim.SetPositionAndRotation(_tempPos, _tempRot * _scopeRot);
@@ -529,21 +523,15 @@ namespace RecoilReworkClient.Controllers
         private void ApplyAimingAlignment(float dt)
         {
             ProceduralWeaponAnimation pwa = Player.ProceduralWeaponAnimation;
-            bool adjustCollimatorsToTrajectory = (bool)_adjustCollimatorsToTrajectoryField.GetValue(pwa);
-            bool hasPairOfIrons = (bool)_hasPairOfIronsTransformsField.GetValue(pwa);
 
-            if (adjustCollimatorsToTrajectory || hasPairOfIrons)
+            if (pwa._adjustCollimatorsToTrajectory || pwa._hasPairOfIronSightTransforms)
             {
-                bool isAiming = pwa.IsAiming;
-                float currentLosDeltaAngle = (float)_currentLosDeltaAngleField.GetValue(pwa);
-                float losDeltaAngle = (float)_losDeltaAngleField.GetValue(pwa);
+                float target = pwa.IsAiming ? pwa._lineOfSightDeltaAngle : 0f;
+                float angle = Mathf.Lerp(pwa._currentLineOfSightDeltaAngle, target, dt * 5f);
+                pwa._currentLineOfSightDeltaAngle = angle;
 
-                float newCurrentLosDeltaAngle = Mathf.Lerp(currentLosDeltaAngle, isAiming ? losDeltaAngle : 0f, dt * 5f);
-                _currentLosDeltaAngleField.SetValue(pwa, newCurrentLosDeltaAngle);
-
-                if (Mathf.Abs((float)_currentLosDeltaAngleField.GetValue(pwa)) > 0.002f)
+                if (Mathf.Abs(angle) > 0.002f)
                 {
-                    float angle = (float)_currentLosDeltaAngleField.GetValue(pwa);
                     DeferredRotate(pwa, pwa.HandsContainer.Fireport.position, _tempRot * new Vector3(angle, 0f, 0f));
                 }
             }

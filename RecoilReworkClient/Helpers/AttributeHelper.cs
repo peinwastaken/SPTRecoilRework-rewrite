@@ -1,4 +1,5 @@
 using EFT.InventoryLogic;
+using SPTushonka.Reflection.Il2Cpp;
 using System;
 
 namespace RecoilReworkClient.Helpers;
@@ -11,7 +12,7 @@ public static class AttributeHelper
         for (int i = 0; i < attributes.Count; i++)
         {
             var attribute = attributes[i];
-            if ((EItemAttributeId)attribute.Id == attributeId)
+            if (attribute.Id.TryUnbox(out EItemAttributeId id) && id == attributeId)
             {
                 return attribute;
             }

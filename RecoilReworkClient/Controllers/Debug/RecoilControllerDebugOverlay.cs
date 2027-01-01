@@ -1,9 +1,10 @@
 using RecoilReworkClient.Config.Settings;
+using System;
 using UnityEngine;
 
 namespace RecoilReworkClient.Controllers.Debug
 {
-    public class RecoilControllerDebugOverlay : MonoBehaviour
+    public class RecoilControllerDebugOverlay(IntPtr pointer) : MonoBehaviour(pointer)
     {
         public static RecoilControllerDebugOverlay Instance;
 

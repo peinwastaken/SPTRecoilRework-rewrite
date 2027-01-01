@@ -1,5 +1,5 @@
 using SPTarkov.Server.Core.Models.Common;
-using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace RecoilReworkServer.Models
@@ -16,6 +16,6 @@ namespace RecoilReworkServer.Models
         public required RecoilModifierData RecoilModifiers { get; set; }
         
         [JsonPropertyName("overrideProperties")]
-        public required TemplateItemProperties OverrideProperties { get; set; }
+        public required JsonObject OverrideProperties { get; set; }
     }
 }

@@ -12,11 +12,11 @@
     
     <Target Name="CopyClientFiles" AfterTargets="Build" Condition="$(IsClientMod)=='true'">
         <!-- copy client files to spt -->
-        <Message Text="Copying client mod to $(ClientModsDir)" Importance="high" Condition="'$(Configuration)' != 'Release'"/>
+        <Message Text="Copying client mod to $(ClientModsDir)" Importance="high" Condition="'$(Configuration)' != 'Release' and '$(SPTPath)' != ''"/>
         <Copy
             SourceFiles="@(ModFiles)"
             DestinationFolder="$(ClientModsDir)\%(RecursiveDir)"
-            Condition="'$(Configuration)' != 'Release'"
+            Condition="'$(Configuration)' != 'Release' and '$(SPTPath)' != ''"
             ContinueOnError="false"
         />
 
@@ -35,11 +35,11 @@
 
     <Target Name="CopyServerFiles" AfterTargets="Build" Condition="$(IsServerMod)=='true'">
         <!-- copy server files to spt -->
-        <Message Text="Copying server mod to $(ServerModsDir)" Importance="high" Condition="'$(Configuration)' != 'Release'"/>
+        <Message Text="Copying server mod to $(ServerModsDir)" Importance="high" Condition="'$(Configuration)' != 'Release' and '$(SPTPath)' != ''"/>
         <Copy
             SourceFiles="@(ModFiles)"
             DestinationFolder="$(ServerModsDir)\%(RecursiveDir)"
-            Condition="'$(Configuration)' != 'Release'"
+            Condition="'$(Configuration)' != 'Release' and '$(SPTPath)' != ''"
             ContinueOnError="false"
         />
 

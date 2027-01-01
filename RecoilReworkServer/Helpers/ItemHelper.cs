@@ -2,12 +2,15 @@ using RecoilReworkServer.Models;
 using SPTarkov.Common.Extensions;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.Models.Eft.Common.Tables;
+using SPTarkov.Server.Core.Utils;
 using System.Reflection;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace RecoilReworkServer.Helpers
 {
     [Injectable]
-    public class ItemHelper()
+    public class ItemHelper(JsonUtil jsonUtil)
     {
         public void AddRecoilModifierData(TemplateItem itemClone, RecoilModifierData? recoilModifierData)
         {
@@ -24,53 +27,23 @@ namespace RecoilReworkServer.Helpers
             }
         }
         
-        public void UpdateBaseItem(TemplateItem itemClone, TemplateItemProperties? overrideProperties)
+        // most item properties cant be null in 5.0, so a whole TemplateItemProperties would reset everything a config leaves out
+        public void UpdateBaseItem(TemplateItem itemClone, JsonObject? overrideProperties)
         {
             if (overrideProperties is null || itemClone?.Properties is null) return;
 
-            var target = itemClone.Properties;
-            var targetType = target.GetType();
+            TemplateItemProperties? values = jsonUtil.Deserialize<TemplateItemProperties>(overrideProperties.ToJsonString());
+            if (values is null) return;
 
-            foreach (var member in overrideProperties.GetType().GetMembers())
+            foreach (PropertyInfo prop in typeof(TemplateItemProperties).GetProperties())
             {
-                var value = member.MemberType switch
-                {
-                    MemberTypes.Property => ((PropertyInfo)member).GetValue(overrideProperties),
-                    MemberTypes.Field => ((FieldInfo)member).GetValue(overrideProperties),
-                    _ => null,
-                };
+                string name = prop.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? prop.Name;
+                if (!prop.CanWrite || !overrideProperties.ContainsKey(name)) continue;
 
-                if (value is null)
-                {
-                    continue;
-                }
+                object? value = prop.GetValue(values);
+                if (value is null) continue;
 
-                var targetMember = targetType.GetMember(member.Name).FirstOrDefault();
-                if (targetMember is null)
-                {
-                    continue;
-                }
-
-                switch (targetMember.MemberType)
-                {
-                    case MemberTypes.Property:
-                        var prop = (PropertyInfo)targetMember;
-                        if (prop.CanWrite)
-                        {
-                            prop.SetValue(target, value);
-                        }
-
-                        break;
-
-                    case MemberTypes.Field:
-                        var field = (FieldInfo)targetMember;
-                        if (!field.IsInitOnly)
-                        {
-                            field.SetValue(target, value);
-                        }
-
-                        break;
-                }
+                prop.SetValue(itemClone.Properties, value);
             }
         }
     }
